@@ -1,0 +1,49 @@
+{
+  "targets_path": "targets.csv",
+  "probes_path": "probes.csv",
+  "cover_path": "cover.csv",
+  "output_dir": "output",
+  "budget": null,
+  "budget_sweep": false,
+  "budget_sweep_values": [80, 100, 120, 140, 155, 180, 200],
+  "seeds": [42, 123, 456, 789, 1011, 1213, 1415, 1617, 1819, 2021],
+  "n_seeds": 10,
+  "run_greedy": true,
+  "run_sa": true,
+  "run_quantum_inspired_sa": true,
+  "run_qaoa": false,
+  "run_ilp": true,
+  "run_adaptive_annealing": true,
+  "novelty_enabled": true,
+  "repair_enabled": true,
+  "qubo": {
+    "P_B": 10.0,
+    "rho": 1.0,
+    "gamma": 0.1,
+    "tau": 0.1,
+    "alpha": 5.0,
+    "xi": 2.0
+  },
+  "novelty": {
+    "n_stages": 5,
+    "P_B_start_ratio": 0.1,
+    "P_B_end_ratio": 1.0,
+    "alpha_start_ratio": 0.2,
+    "alpha_end_ratio": 1.0,
+    "repair_enabled": true,
+    "portfolio_enabled": true
+  },
+  "solver": {
+    "sa_n_steps": 30000,
+    "sa_t0": 10.0,
+    "sa_t1": 0.01,
+    "qi_n_steps": 60000,
+    "qi_t0": 20.0,
+    "qi_t1": 0.001,
+    "qaoa_p_layers": 1,
+    "qaoa_shots": 256,
+    "qaoa_max_qubits": 16,
+    "ilp_time_limit": 300
+  },
+  "ablation": false
+}

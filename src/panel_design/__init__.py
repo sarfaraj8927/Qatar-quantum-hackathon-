@@ -1,0 +1,1 @@
+"""Panel design optimization framework."""

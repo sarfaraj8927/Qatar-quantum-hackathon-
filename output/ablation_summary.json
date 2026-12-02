@@ -1,0 +1,351 @@
+{
+  "novelty_on": {
+    "n_seeds": 5,
+    "solvers": {
+      "greedy": {
+        "exact_value": {
+          "mean": -890.8639123321184,
+          "std": 0.0
+        },
+        "weighted_coverage": {
+          "mean": 0.875,
+          "std": 0.0
+        },
+        "total_cost": {
+          "mean": 100.0,
+          "std": 0.0
+        },
+        "budget_utilization": {
+          "mean": 1.0,
+          "std": 0.0
+        },
+        "uncovered_target_count": {
+          "mean": 18.0,
+          "std": 0.0
+        },
+        "num_probes": {
+          "mean": 48.0,
+          "std": 0.0
+        }
+      },
+      "simulated_annealing": {
+        "exact_value": {
+          "mean": -890.8639123321184,
+          "std": 0.0
+        },
+        "weighted_coverage": {
+          "mean": 0.875,
+          "std": 0.0
+        },
+        "total_cost": {
+          "mean": 100.0,
+          "std": 0.0
+        },
+        "budget_utilization": {
+          "mean": 1.0,
+          "std": 0.0
+        },
+        "uncovered_target_count": {
+          "mean": 18.0,
+          "std": 0.0
+        },
+        "num_probes": {
+          "mean": 48.0,
+          "std": 0.0
+        }
+      },
+      "quantum_inspired_sa": {
+        "exact_value": {
+          "mean": -890.8639123321184,
+          "std": 0.0
+        },
+        "weighted_coverage": {
+          "mean": 0.875,
+          "std": 0.0
+        },
+        "total_cost": {
+          "mean": 100.0,
+          "std": 0.0
+        },
+        "budget_utilization": {
+          "mean": 1.0,
+          "std": 0.0
+        },
+        "uncovered_target_count": {
+          "mean": 18.0,
+          "std": 0.0
+        },
+        "num_probes": {
+          "mean": 48.0,
+          "std": 0.0
+        }
+      },
+      "ilp": {
+        "exact_value": {
+          "mean": 160.0,
+          "std": 0.0
+        },
+        "weighted_coverage": {
+          "mean": 0.0,
+          "std": 0.0
+        },
+        "total_cost": {
+          "mean": 0.0,
+          "std": 0.0
+        },
+        "budget_utilization": {
+          "mean": 0.0,
+          "std": 0.0
+        },
+        "uncovered_target_count": {
+          "mean": 80.0,
+          "std": 0.0
+        },
+        "num_probes": {
+          "mean": 0.0,
+          "std": 0.0
+        }
+      },
+      "adaptive_penalty_annealing": {
+        "exact_value": {
+          "mean": -890.8639123321184,
+          "std": 0.0
+        },
+        "weighted_coverage": {
+          "mean": 0.875,
+          "std": 0.0
+        },
+        "total_cost": {
+          "mean": 100.0,
+          "std": 0.0
+        },
+        "budget_utilization": {
+          "mean": 1.0,
+          "std": 0.0
+        },
+        "uncovered_target_count": {
+          "mean": 18.0,
+          "std": 0.0
+        },
+        "num_probes": {
+          "mean": 48.0,
+          "std": 0.0
+        }
+      },
+      "adaptive_penalty_annealing_stage1": {
+        "exact_value": {
+          "mean": -890.8639123321184,
+          "std": 0.0
+        },
+        "weighted_coverage": {
+          "mean": 0.875,
+          "std": 0.0
+        },
+        "total_cost": {
+          "mean": 100.0,
+          "std": 0.0
+        },
+        "budget_utilization": {
+          "mean": 1.0,
+          "std": 0.0
+        },
+        "uncovered_target_count": {
+          "mean": 18.0,
+          "std": 0.0
+        },
+        "num_probes": {
+          "mean": 48.0,
+          "std": 0.0
+        }
+      },
+      "adaptive_penalty_annealing_stage2": {
+        "exact_value": {
+          "mean": -890.8639123321184,
+          "std": 0.0
+        },
+        "weighted_coverage": {
+          "mean": 0.875,
+          "std": 0.0
+        },
+        "total_cost": {
+          "mean": 100.0,
+          "std": 0.0
+        },
+        "budget_utilization": {
+          "mean": 1.0,
+          "std": 0.0
+        },
+        "uncovered_target_count": {
+          "mean": 18.0,
+          "std": 0.0
+        },
+        "num_probes": {
+          "mean": 48.0,
+          "std": 0.0
+        }
+      },
+      "adaptive_penalty_annealing_stage3": {
+        "exact_value": {
+          "mean": -890.8639123321184,
+          "std": 0.0
+        },
+        "weighted_coverage": {
+          "mean": 0.875,
+          "std": 0.0
+        },
+        "total_cost": {
+          "mean": 100.0,
+          "std": 0.0
+        },
+        "budget_utilization": {
+          "mean": 1.0,
+          "std": 0.0
+        },
+        "uncovered_target_count": {
+          "mean": 18.0,
+          "std": 0.0
+        },
+        "num_probes": {
+          "mean": 48.0,
+          "std": 0.0
+        }
+      },
+      "adaptive_penalty_annealing_stage4": {
+        "exact_value": {
+          "mean": -890.8639123321184,
+          "std": 0.0
+        },
+        "weighted_coverage": {
+          "mean": 0.875,
+          "std": 0.0
+        },
+        "total_cost": {
+          "mean": 100.0,
+          "std": 0.0
+        },
+        "budget_utilization": {
+          "mean": 1.0,
+          "std": 0.0
+        },
+        "uncovered_target_count": {
+          "mean": 18.0,
+          "std": 0.0
+        },
+        "num_probes": {
+          "mean": 48.0,
+          "std": 0.0
+        }
+      }
+    }
+  },
+  "novelty_off": {
+    "n_seeds": 5,
+    "solvers": {
+      "greedy": {
+        "exact_value": {
+          "mean": -890.8639123321184,
+          "std": 0.0
+        },
+        "weighted_coverage": {
+          "mean": 0.875,
+          "std": 0.0
+        },
+        "total_cost": {
+          "mean": 100.0,
+          "std": 0.0
+        },
+        "budget_utilization": {
+          "mean": 1.0,
+          "std": 0.0
+        },
+        "uncovered_target_count": {
+          "mean": 18.0,
+          "std": 0.0
+        },
+        "num_probes": {
+          "mean": 48.0,
+          "std": 0.0
+        }
+      },
+      "simulated_annealing": {
+        "exact_value": {
+          "mean": -890.8639123321184,
+          "std": 0.0
+        },
+        "weighted_coverage": {
+          "mean": 0.875,
+          "std": 0.0
+        },
+        "total_cost": {
+          "mean": 100.0,
+          "std": 0.0
+        },
+        "budget_utilization": {
+          "mean": 1.0,
+          "std": 0.0
+        },
+        "uncovered_target_count": {
+          "mean": 18.0,
+          "std": 0.0
+        },
+        "num_probes": {
+          "mean": 48.0,
+          "std": 0.0
+        }
+      },
+      "quantum_inspired_sa": {
+        "exact_value": {
+          "mean": -890.8639123321184,
+          "std": 0.0
+        },
+        "weighted_coverage": {
+          "mean": 0.875,
+          "std": 0.0
+        },
+        "total_cost": {
+          "mean": 100.0,
+          "std": 0.0
+        },
+        "budget_utilization": {
+          "mean": 1.0,
+          "std": 0.0
+        },
+        "uncovered_target_count": {
+          "mean": 18.0,
+          "std": 0.0
+        },
+        "num_probes": {
+          "mean": 48.0,
+          "std": 0.0
+        }
+      },
+      "ilp": {
+        "exact_value": {
+          "mean": 160.0,
+          "std": 0.0
+        },
+        "weighted_coverage": {
+          "mean": 0.0,
+          "std": 0.0
+        },
+        "total_cost": {
+          "mean": 0.0,
+          "std": 0.0
+        },
+        "budget_utilization": {
+          "mean": 0.0,
+          "std": 0.0
+        },
+        "uncovered_target_count": {
+          "mean": 80.0,
+          "std": 0.0
+        },
+        "num_probes": {
+          "mean": 0.0,
+          "std": 0.0
+        }
+      }
+    }
+  },
+  "n_seeds": 5
+}

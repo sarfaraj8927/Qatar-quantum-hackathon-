@@ -1,135 +1,102 @@
-# Plan: Genomic probe selection (minimum-cost set cover)
+# Plan: Hybrid quantum–classical QUBO framework for clinical gene panel design
 
 ## Context / what the repo is
-Not a codebase — a dataset with no source files.
+Dataset only — no source files.
 
 | File | Rows | Meaning |
 |------|------|---------|
-| `targets.csv` | 80 (T1000–T1079) | Target regions: `target_id, chr, start, end, clinical_weight` (weight 1–5) |
-| `probes.csv` | 260 (P20000–P20259) | Candidate probes: `probe_id, chr, start, end, length, GC, Tm, off_target, cost` (cost 1–4) |
-| `cover.csv` | 80 | Baseline probe→target mapping (`probe_id, target_id, covers=1`), exactly one probe per target; ~65 unique probes referenced |
-| `Aqora.pdf`, `Sidra Medicine on Aqora.io _ overview.pdf` | — | Clinical/medical context (could not be read by this model) |
-| `log_list.ctfb/.pub/.sig` | — | Binary log list + PEM public key + signature (audit artifacts) |
-| `LICENSE` | — | MIT, © 2026 SARFARAJ KHAN |
+| `targets.csv` | 80 (T1000–T1079) | `target_id, chr, start, end, clinical_weight` (w_t ∈ 1–5) |
+| `probes.csv` | 260 (P20000–P20259) | `probe_id, chr, start, end, length, GC, Tm, off_target, cost` (c_p ∈ 1–4) |
+| `cover.csv` | 80 | Baseline probe→target mapping (one probe per target; ~65 unique probes) |
+| `Aqora.pdf`, `Sidra Medicine ... overview.pdf` | — | Clinical context (unreadable by this model) |
+| `log_list.ctfb/.pub/.sig` | — | Audit artifacts |
 
-## Determined task (resolved from data evidence)
-
-**Minimum-cost probe selection (full-coverage set cover).**
-
-Select a subset of the 260 candidate probes such that every one of the 80 clinical targets is covered by at least one selected probe, minimizing the sum of selected probe costs.
-
-### Decisions resolved from data evidence
-
-**D1 — Coverage rule = coordinate interval overlap.** A probe covers a target iff `probe.chr == target.chr` and `probe.start <= target.end` and `probe.end >= target.start`. `cover.csv` is a **baseline feasible solution**, not authoritative coverage. Evidence: `cover.csv` is not coordinate-consistent (e.g. P20012→T1000: probe chr1:26,675,349–26,675,491 vs target chr1:27,605,347–27,605,598 are ~1 MB apart). If `cover.csv` were exhaustive/authoritative, every target's only listed probe would be forced (~65 unique probes mandatory), yielding a fixed cost with no optimization — contradicting the presence of 195 unreferenced candidate probes.
-
-**D2 — Objective = minimize total probe cost subject to full coverage.** All 80 targets must be covered. `clinical_weight` is a tiebreaker: among equal-cost candidate probes covering the same target(s), prefer the probe covering the higher aggregate clinical weight; then lower `probe_id` for determinism. Evidence: `clinical_weight` exists per target and would be unused under pure unweighted min-cost; cover.csv gives a feasible baseline to beat, so the optimization is real.
-
-**D3 — `cover.csv` role = baseline for comparison.** Compute the baseline cost from cover.csv's referenced probes; report the delta (savings) of the optimized solution vs. baseline.
-
-**D4 — No QC pre-filter.** No Tm/GC/off_target thresholds appear anywhere in the data or file names. All 260 probes are eligible. Marked out of scope unless user supplies thresholds.
-
-**D5 — Stack = Python 3, standard library only.** CSV parsing, interval overlap, greedy set cover all achievable with stdlib. Optional: use PuLP/OR-Tools for ILP optimal solve if installed; fall back to greedy approximation otherwise. Record which solver was used and the optimality gap.
-
-### Decisions left to user (non-blockers; defaults chosen)
-- Output directory: `/workspace/app/output/` (create if missing)
-- Output format: two CSV files + one JSON summary
-
----
-
-## Data model
+## Task (confirmed by user)
+Build a **hybrid quantum–classical optimization framework** that selects an optimal probe subset x_p ∈ {0,1} by minimizing the QUBO:
 
 ```
-Target:  {target_id, chr, start, end, clinical_weight}
-Probe:   {probe_id, chr, start, end, length, GC, Tm, off_target, cost}
-Coverage: computed boolean matrix cover[probe_id][target_id] via interval overlap
-Baseline: set of unique probe_ids referenced in cover.csv, with cost from probes.csv
+Q(x) = P_B (Σ_p c_p x_p - B)_+²
+     + ρ Σ_p o_p x_p
+     + γ Σ_p (GC_p - GC̄)² x_p
+     + τ Σ_p (Tm_p - Tm̄)² x_p
+     - α Σ_t w_t min(1, Cov_t)
+     + ξ Σ_t (Cov_t - 1)²
 ```
+where Cov_t = Σ_p A_tp x_p, A_tp = 1 iff probe p covers target t, B = sequencing budget, GC̄/Tm̄ = means over all candidate probes.
 
----
+Evaluate quantum & quantum-inspired methods against classical baselines on: weighted clinical coverage, total sequencing cost, budget utilization, GC/Tm deviation, # selected probes.
+
+## Design decisions
+
+**D1 — Coverage rule A_tp = coordinate interval overlap.** A_tp = 1 iff same chr and probe.start ≤ target.end and probe.end ≥ target.start. Default; user may override.
+
+**D2 — QUBO linearization (needed to make it a true QUBO).**
+- Budget `(·)_+²`: replace with `(Σ c_p x_p - B)²` (penalizes both under- and over-spend) — simpler and fully quadratic. Flag as approximation; note user may want slack-variable exact form.
+- Coverage `min(1, Cov_t)`: introduce auxiliary binary y_t ≈ min(1, Cov_t) with penalties `M(Cov_t - y_t)² + M(1 - y_t)Cov_t` ... too heavy. Simpler: keep `-α w_t min(1, Cov_t)` in the **evaluator** (reward is computed exactly), but in the QUBO matrix use the quadratic proxy `-α w_t Cov_t + α w_t (Cov_t - 1)²_+` ... I'll implement the QUBO with the quadratic terms as written and compute `min(1,Cov_t)` exactly in the objective evaluator for reporting; the solver optimizes the quadratic surrogate. Record this clearly.
+- Over-coverage `(Cov_t - 1)²` is already quadratic: expands to `Σ_p A_tp² x_p + 2 Σ_{p<q} A_tp A_tq x_p x_q - 2 Σ_p A_tp x_p + 1`. Since A_tp ∈ {0,1}, A_tp² = A_tp.
+
+**D3 — Scale handling (critical risk).** 260 binary variables is infeasible for exact/quantum simulation (2^260 state space; QAOA simulators top out ~20–30 qubits).
+- Full instance (260 probes): classical baselines only (greedy, simulated annealing, ILP approximation if solver available).
+- Reduced instance for QUBO/quantum: pre-select candidate probes (e.g., for each target keep top-3 cheapest covering probes + top-1 by clinical weight, union them) → cap at ~30–40 probes for QAOA/quantum-inspired solving, then map back. Also allow a reduced target subset (e.g., top-K by clinical weight).
+- Document clearly which results are full-instance vs reduced-instance.
+
+**D4 — Solver portfolio.**
+- Classical: greedy weighted set cover, simulated annealing, (optional) ILP via PuLP/OR-Tools for comparison on reduced instance.
+- Quantum/quantum-inspired: QAOA on statevector simulator (reduced instance only), plus a quantum-inspired classical analogue (e.g., simulated bifurcation / digital-annealer-style) if a library is available; otherwise reuse SA as the quantum-inspired baseline.
+
+**D5 — Novelty package (proposed; to confirm).**
+1. **Adaptive multi-stage penalty annealing:** solve a sequence of QUBOs with gradually tightened budget penalty P_B and coverage reward α, warm-starting each stage from the previous solution (best solution carried forward). Novel for gene-panel QUBO; practical for budget feasibility.
+2. **Problem-specific repair operator:** after each sample, apply a deterministic feasibility repair — drop lowest clinical-value-per-cost probes to fix budget overrun; add cheapest covering probe for any still-uncovered high-weight target. Bridges quantum sampling to feasible clinical panels.
+3. **Solver portfolio with feature-based selection:** run all solvers; train a tiny surrogate selector (e.g., decision tree on instance features: #targets, #probes, budget tightness, cost variance) to predict which solver returns the best objective for a new instance. Reproducible evaluation harness included.
+
+Mark D5 as "proposed; confirm or substitute." Core plan is valid without novelty.
 
 ## Implementation tasks (ordered)
 
-### T1 — Parse and validate inputs (Python stdlib `csv`)
-- Read `targets.csv`, `probes.csv`, `cover.csv` from repo root.
-- Validate required columns present; validate `start <= end` for all intervals; validate `cost` and `clinical_weight` are positive ints; validate `covers == 1` in cover.csv.
-- Build index: `probes_by_id`, `targets_by_id`, `probes_by_chr`.
-- Deduplicate: if duplicate `probe_id` or `target_id` appears, fail fast.
+T1. Parse & validate CSVs; build coverage matrix A (coordinate overlap); compute GC̄, Tm̄; validate budget B (default: set B = baseline cost from cover.csv so the baseline is feasible; user may override).
+T2. Build QUBO matrix Q (probe × probe) from the quadratic terms; record linearization choices.
+T3. Implement exact objective evaluator (uses min(1, Cov_t) exactly; reports all metrics).
+T4. Implement baseline solvers: greedy, simulated annealing, optional ILP (reduced instance).
+T5. Implement quantum/quantum-inspired solver: QAOA simulator (reduced instance, ≤ ~30 qubits); fallback quantum-inspired SA.
+T6. Implement novelty: adaptive penalty annealing loop + repair operator + solver portfolio + feature-based selector (skeleton; selector trained on runs across penalty schedules).
+T7. Write outputs to `/workspace/app/output/`:
+   - `selected_probes.csv` (per solver/run)
+   - `panel_metrics.csv` (weighted coverage, total cost, budget utilization, GC/Tm deviation, #probes, QUBO value)
+   - `qubo_matrix.csv` (Q, for reproducibility)
+   - `summary.json` (solver used, instance size, reduced/full flag, all metrics, novelty flags)
+T8. Validate: re-derive all metrics from selected_probes.csv; confirm selected probes exist; confirm deterministic given seed; report reduced vs full-instance gap.
+T9. Comparison report: baseline (cover.csv) vs each solver on all metrics; novelty on/off ablation.
 
-### T2 — Compute coverage matrix
-- For each target, find all probes on same chr with overlapping interval.
-- `covers(p, t) := p.chr == t.chr and p.start <= t.end and p.end >= t.start`
-- Build `target_to_probes: target_id -> list[probe_id]` sorted by (cost asc, -covered_weight asc, probe_id asc).
-- Build `probe_to_targets: probe_id -> list[target_id]`.
-- Detect any target with zero covering probes → record as structurally uncovered (feasibility check).
+## Outputs (in /workspace/app/output/)
+- `selected_probes.csv`: probe_id, chr, start, end, cost, off_target, GC, Tm, targets_covered_ids
+- `panel_metrics.csv`: run_id, solver, instance(full/reduced), weighted_coverage, total_cost, budget_B, budget_utilization, uncovered_target_count, uncovered_weighted_sum, gc_deviation, tm_deviation, num_probes, qubo_value
+- `summary.json`: aggregate across runs; best solver; novelty flags
+- `qubo_matrix.csv`: dense Q matrix (reduced instance)
 
-### T3 — Compute baseline cost from cover.csv
-- Collect unique `probe_id` values from cover.csv.
-- Look up each in `probes.csv` to get `cost`; fail if a referenced probe is missing.
-- `baseline_cost = Σ cost` over unique baseline probes.
-- `baseline_probe_count = number of unique baseline probes`.
+## Evaluation metrics (per user)
+1. Weighted clinical coverage = Σ_t w_t · min(1, Cov_t) / Σ_t w_t
+2. Total sequencing cost = Σ_p c_p x_p
+3. Budget utilization = total_cost / B
+4. GC deviation = Σ_p (GC_p - GC̄)² x_p
+5. Tm deviation = Σ_p (Tm_p - Tm̄)² x_p
+6. # selected probes
 
-### T4 — Solve minimum-cost set cover
-- Input: targets, probes, coverage matrix, costs.
-- Preferred: ILP via PuLP (or OR-Tools) if installed:
-  - Minimize `Σ cost[p] * x[p]` subject to `Σ_{p covers t} x[p] >= 1` for all targets t, `x[p] ∈ {0,1}`.
-  - Tiebreak: secondary objective maximize `Σ clinical_weight[t] * covered[t]`.
-- Fallback: greedy weighted set cover:
-  - Repeatedly pick the probe with best cost-effectiveness = `cost / (number of newly covered targets)`; ties broken by higher aggregate clinical weight of newly covered targets, then lower probe_id.
-  - Continue until all targets covered or no progress possible.
-- Record: solver used (`ilp` or `greedy`), optimal (ILP) or approximation gap note (greedy).
-
-### T5 — Produce outputs
-Create `/workspace/app/output/` and write:
-
-1. `output/selected_probes.csv` — columns: `probe_id,chr,start,end,cost,targets_covered_count,targets_covered_ids`
-   - One row per selected probe, sorted by probe_id.
-2. `output/target_assignments.csv` — columns: `target_id,chr,start,end,clinical_weight,assigned_probe_id,assigned_probe_cost`
-   - Each target assigned to one selected probe that covers it (prefer lower cost, then lower probe_id). One row per target, sorted by target_id.
-3. `output/summary.json` — keys:
-   - `solver`: "ilp" or "greedy"
-   - `num_targets`: 80
-   - `num_probes_candidate`: 260
-   - `num_probes_selected`: int
-   - `total_cost`: int
-   - `baseline_cost`: int (from cover.csv)
-   - `cost_savings`: baseline_cost - total_cost
-   - `num_targets_covered`: int
-   - `num_targets_uncovered`: int
-   - `uncovered_target_ids`: list
-   - `baseline_probe_count`: int
-
-### T6 — Validate outputs
-- Re-derive `total_cost` from `selected_probes.csv` cost column; must equal summary `total_cost`.
-- Confirm every covered target has its assigned probe overlapping it (same chr, interval overlap).
-- Confirm all selected probe IDs exist in `probes.csv`.
-- Confirm no duplicate probe IDs in selected set.
-- Confirm deterministic: re-running produces identical output.
-- If any target uncovered, it must appear in `uncovered_target_ids` with its `clinical_weight`.
-
-### T7 — Report baseline comparison
-- Print to stdout: baseline probe count, baseline cost, selected probe count, total cost, savings, uncovered targets (if any), solver used.
-
----
-
-## Failure modes and fallback
-- **No covering probe for a target** (under coordinate overlap): target marked uncovered, reported in summary; solver continues for remaining targets.
-- **ILP solver unavailable**: fall back to greedy; note approximation in summary.
-- **Full coverage infeasible**: report max achievable coverage and cost; do not fabricate a solution.
-- **Missing columns / bad schema**: fail fast with clear error message.
-
----
+## Failure modes / risks
+- QAOA infeasible at 260 vars → reduced instance (D3) mandatory for quantum part; clearly labeled.
+- Budget B too tight → full coverage infeasible; report uncovered targets with weights; adaptive annealing (novelty 1) mitigates.
+- QUBO linearization mismatch vs user's exact formula → document; evaluator computes exact formula for reporting.
+- No quantum SDK installed → QAOA unavailable; use quantum-inspired SA fallback; record.
 
 ## Out of scope
-- Reading/interpreting the PDFs (unreadable by this model); if they contain explicit constraints, user must supply the text.
-- QC pre-filtering by Tm/GC/off_target (no thresholds in data).
-- Budgeted/partial-coverage objectives (D2 resolved as full-coverage min-cost).
-- Git commit/push; no source files exist to modify.
-- Any language besides Python 3.
+- Reading/interpreting PDFs (unreadable by this model).
+- Real quantum hardware execution (simulator only).
+- Git commit/push (no source files exist).
+- Exact slack-variable form of `(·)_+²` unless user requests.
 
----
-
-## Open questions (confirm only if different from defaults)
-1. Output directory `/workspace/app/output/` acceptable?
-2. Python 3 stdlib-only acceptable (with optional PuLP/OR-Tools ILP)?
-3. clinical_weight as tiebreaker (not primary objective) acceptable?
-4. No QC filter acceptable?
+## Open questions (confirm)
+1. Coverage rule = coordinate overlap (D1)?
+2. Budget B value — default = baseline cost from cover.csv (baseline feasible), or user-specified?
+3. QUBO linearization: `(Σ c_p x_p - B)²` instead of `(·)_+²` acceptable (D2)?
+4. Reduced-instance cap ~30–40 probes for quantum part acceptable (D3)?
+5. Novelty package D5 acceptable as proposed, or substitute a different novelty?
+6. Preferred Python quantum stack: Qiskit / PennyLane / neither (quantum-inspired only)?
