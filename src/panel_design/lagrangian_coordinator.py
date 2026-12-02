@@ -209,6 +209,7 @@ def lagrangian_coordination(
     seed: int = 42,
     repair_enabled: bool = True,
     qaoa_max_qubits: int = 15,
+    qaoa_chromosomes: list | None = None,
 ) -> LagrangianResult:
     """Run Lagrangian coordination of chromosome QAOA subproblems.
 
@@ -240,6 +241,10 @@ def lagrangian_coordination(
         Whether to apply repair operator if best solution is over budget.
     qaoa_max_qubits : int
         Max qubits for QAOA; larger chromosomes use classical ILP fallback.
+    qaoa_chromosomes : list, optional
+        Specific chromosome names to run QAOA on. If None, uses qaoa_max_qubits
+        rule (chromosomes <= max_qubits use QAOA, others use classical).
+        If specified, only those chromosomes use QAOA; all others use classical.
 
     Returns
     -------
@@ -301,6 +306,7 @@ def lagrangian_coordination(
             p_layers=p_layers, shots=shots,
             maxiter=maxiter_qaoa, seed=seed + iteration,
             qaoa_max_qubits=qaoa_max_qubits,
+            qaoa_chromosomes=qaoa_chromosomes,
         )
 
         # Aggregate selected probes

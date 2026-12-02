@@ -280,6 +280,9 @@ def main():
     parser.add_argument("--max-iterations", type=int, default=20)
     parser.add_argument("--lambda-step", type=float, default=2.0)
     parser.add_argument("--qaoa-max-qubits", type=int, default=0)
+    parser.add_argument("--qaoa-chromosomes", type=str, default=None,
+                        help="Comma-separated list of chromosomes to run QAOA on "
+                             "(e.g. chr14,chr16). Others use classical fallback.")
     parser.add_argument("--no-greedy", action="store_true")
     parser.add_argument("--no-sa", action="store_true")
     parser.add_argument("--no-qi-sa", action="store_true")
@@ -323,6 +326,9 @@ def main():
     print(f"\nBudget B = {budget:.2f}")
 
     # Decomposed QAOA kwargs
+    qaoa_chromosomes = None
+    if args.qaoa_chromosomes:
+        qaoa_chromosomes = [c.strip() for c in args.qaoa_chromosomes.split(",")]
     decomposed_qaoa_kwargs = {
         "lambda_init": 0.0,
         "lambda_step": args.lambda_step,
@@ -332,6 +338,7 @@ def main():
         "maxiter_qaoa": args.maxiter_qaoa,
         "repair_enabled": not args.no_repair,
         "qaoa_max_qubits": args.qaoa_max_qubits,
+        "qaoa_chromosomes": qaoa_chromosomes,
     }
 
     # Budgets to run

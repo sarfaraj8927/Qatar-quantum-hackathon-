@@ -77,7 +77,7 @@ def solve_chromosome_qaoa(
     qubo: ChromosomeQubo,
     p_layers: int = 1,
     shots: int = 256,
-    maxiter: int = 100,
+    maxiter: int = 20,
     seed: int = 42,
 ) -> dict:
     """Solve a chromosome QUBO using QAOA on Qiskit statevector simulator.
@@ -141,6 +141,11 @@ def solve_chromosome_qaoa(
 
     # Build cost operator
     cost_op = _build_pauli_from_qubo(qubo.Q)
+
+    # Build QAOA ansatz ONCE - reuse across all COBYLA iterations
+    # This is the key optimization: previously QAOAAnsatz was rebuilt
+    # on every objective call, which was extremely slow.
+    qaoa_ansatz = QAOAAnsatz(cost_op, reps=p_layers)
     estimator = StatevectorEstimator()
 
     # Initial parameters
@@ -152,8 +157,8 @@ def solve_chromosome_qaoa(
 
     def objective(params):
         try:
-            qc = QAOAAnsatz(cost_op, reps=p_layers)
-            bound = qc.assign_parameters(params)
+            # Only assign parameters - do NOT rebuild the circuit
+            bound = qaoa_ansatz.assign_parameters(params)
             pubs = [(bound, cost_op)]
             res = estimator.run(pubs).result()
             val = float(res[0].data.evs)
@@ -178,8 +183,8 @@ def solve_chromosome_qaoa(
 
     # Sample from optimal circuit to get bitstring
     try:
-        qc = QAOAAnsatz(cost_op, reps=p_layers)
-        bound = qc.assign_parameters(optimal_params)
+        # Build sampling circuit once with optimal parameters
+        bound = qaoa_ansatz.assign_parameters(optimal_params)
         bound.measure_all()
         sampler = StatevectorSampler()
         pubs = [(bound,)]
@@ -341,11 +346,13 @@ def solve_all_chromosomes(
     maxiter: int = 100,
     seed: int = 42,
     qaoa_max_qubits: int = 15,
+    qaoa_chromosomes: list | None = None,
 ) -> dict:
     """Solve all chromosome QUBOs.
 
-    Uses QAOA for chromosomes with ≤ qaoa_max_qubits probes,
-    classical ILP fallback for larger chromosomes.
+    Uses QAOA for chromosomes specified in qaoa_chromosomes (or those
+    with ≤ qaoa_max_qubits probes if qaoa_chromosomes is None),
+    classical exhaustive-search fallback for all others.
 
     Returns dict: chr -> solve result
     """
@@ -354,7 +361,15 @@ def solve_all_chromosomes(
         qubo = qubos[chr]
         cd = chr_data_map[chr]
 
-        if qubo.n_probes <= qaoa_max_qubits and qubo.n_probes > 0:
+        use_qaoa = False
+        if qaoa_chromosomes is not None:
+            # Explicit list: only these chromosomes use QAOA
+            use_qaoa = chr in qaoa_chromosomes and qubo.n_probes > 0
+        elif qubo.n_probes <= qaoa_max_qubits and qubo.n_probes > 0:
+            # Size-based rule: small chromosomes use QAOA
+            use_qaoa = True
+
+        if use_qaoa:
             result = solve_chromosome_qaoa(
                 qubo,
                 p_layers=p_layers,
@@ -368,7 +383,7 @@ def solve_all_chromosomes(
             result = solve_chromosome_classical(
                 qubo, cd, config, budget_share,
             )
-            result["method"] = "classical_ilp"
+            result["method"] = "classical_exhaustive"
 
         results[chr] = result
         print(
