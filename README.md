@@ -221,6 +221,25 @@ panels, and any mismatch between saved metrics and a from-scratch recomputation.
 submit `artifacts/selected_probes_coverage_opt.csv`; both are validated and both
 cost exactly 100.
 
+`artifacts/notebook_panel_cell.py` is a ready-to-paste replacement for the
+template's random-panel cell:
+
+```python
+panel = ["P20012", "P20017", ...]   # 48 ids, cost 100, Q = 2861.9212
+```
+
+Aqora submission flow (web UI; there is no CLI):
+
+1. Join the track and configure the team.
+2. Open the cloned workspace and replace the random-panel cell with
+   `artifacts/notebook_panel_cell.py`.
+3. Re-run the objective/KPI cells and confirm `Q = 2861.9212`,
+   `weighted coverage = 80.804%`, `cost = 100`.
+4. **Publish version** (immutable snapshot).
+5. Submit the published version from the track's **Submission** tab.
+
+Pushing `solution/qic-2026` to GitHub is optional and is not used by Aqora.
+
 ## 8. Honest limitations
 
 * The Aqora leaderboard metric is not publicly readable without authentication;
